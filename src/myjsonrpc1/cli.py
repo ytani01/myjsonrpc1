@@ -1,10 +1,8 @@
 import click
 import uvicorn
 import inspect
-from myjsonrpc1.server import app, ping_method, add_method
+from myjsonrpc1.server import app
 from myjsonrpc1.client import JsonRpcClient
-
-methods = {"ping_method": ping_method, "add_method": add_method}
 
 @click.group()
 def cli():
@@ -26,38 +24,22 @@ def client(ctx, server):
     ctx.ensure_object(dict)
     ctx.obj["client"] = JsonRpcClient(server)
 
-# CLI サブコマンド自動生成
-for method_name, method_func in methods.items():
-    sig = inspect.signature(method_func)
-    doc = inspect.getdoc(method_func) or ""
+# CLI サブコマンド手動生成
+@client.command(name="ping_method", help="サーバーの疎通確認")
+@click.pass_context
+def ping_method_cmd(ctx):
+    client_instance = ctx.obj["client"]
+    result = client_instance.call("ping_method")
+    print(result)
 
-    def make_command(method_name, sig, doc):
-        @client.command(name=method_name, help=doc)
-        @click.pass_context
-        @click.argument("args", nargs=-1)
-        def cmd(ctx, args):
-            client_instance = ctx.obj["client"]
-            params = []
-
-            for i, (name, param) in enumerate(sig.parameters.items()):
-                try:
-                    val = args[i]
-                except IndexError:
-                    if param.default is not inspect.Parameter.empty:
-                        val = param.default
-                    else:
-                        raise click.BadParameter(f"Missing required argument '{name}'")
-                if param.annotation is not inspect.Parameter.empty:
-                    val = param.annotation(val)
-                params.append(val)
-
-            kwargs = {name: params[i] for i, name in enumerate(sig.parameters.keys())}
-            result = client_instance.call(method_name, **kwargs)
-            print(result)
-
-        return cmd
-
-    make_command(method_name, sig, doc)
+@client.command(name="add_method", help="2つの数値を加算して返します。yは省略可能でデフォルト0")
+@click.pass_context
+@click.argument("x", type=int)
+@click.argument("y", type=int, default=0)
+def add_method_cmd(ctx, x, y):
+    client_instance = ctx.obj["client"]
+    result = client_instance.call("add_method", x=x, y=y)
+    print(result)
 
 # インタラクティブモード
 @client.command(name="interactive", help="インタラクティブモードでJSON-RPC呼び出し")
@@ -77,27 +59,19 @@ def interactive(ctx):
             method, argstr = line.split(":", 1)
             args = [s.strip() for s in argstr.split(",")] if argstr else []
 
-            if method not in methods:
+            # For manual mode, we need to know the methods explicitly
+            # This part will need to be updated if we want dynamic methods again
+            if method == "ping_method":
+                result = client_instance.call("ping_method")
+            elif method == "add_method":
+                # Assuming args are integers
+                x = int(args[0]) if args else 0
+                y = int(args[1]) if len(args) > 1 else 0
+                result = client_instance.call("add_method", x=x, y=y)
+            else:
                 print(f"未登録メソッド: {method}")
                 continue
 
-            sig = inspect.signature(methods[method])
-            params = []
-            for i, (name, param) in enumerate(sig.parameters.items()):
-                try:
-                    val = args[i]
-                except IndexError:
-                    if param.default is not inspect.Parameter.empty:
-                        val = param.default
-                    else:
-                        print(f"引数 {name} が不足しています")
-                        break
-                if param.annotation is not inspect.Parameter.empty:
-                    val = param.annotation(val)
-                params.append(val)
-
-            kwargs = {name: params[i] for i, name in enumerate(sig.parameters.keys())}
-            result = client_instance.call(method, **kwargs)
             print("=>", result)
         except Exception as e:
             print("Error:", e)

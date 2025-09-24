@@ -8,7 +8,7 @@ class JsonRpcClient:
         self.server_url = server_url
 
     def call(self, method: str, **params) -> Any:
-        req = request(method, **params)
+        req = request(method, params=params)
         response_json = requests.post(self.server_url, json=req).json()
         parsed_response: Union[Ok, Error, Iterable[Union[Ok, Error]]] = parse(response_json)
 

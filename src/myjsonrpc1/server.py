@@ -1,18 +1,19 @@
-from fastapi import FastAPI
-from fastapi_jsonrpc import APIRouter # APIRouterをインポート
+from fastapi_jsonrpc import Entrypoint, EntrypointRoute, API # APIRouterをインポート
 
 # メソッドをインポート
-from myjsonrpc1.funcs.ping import ping
-from myjsonrpc1.funcs.add import add
 
-app = FastAPI(title="LAN JSON-RPC Server")
-router = APIRouter(prefix="/api") # APIRouterを作成
+app = API(title="LAN JSON-RPC Server")
+router = Entrypoint("/api") # APIRouterを作成
 api = router
 
+@router.method()
 async def ping_method() -> str:
+    from myjsonrpc1.funcs.ping import ping
     return await ping()
 
+@router.method()
 async def add_method(x: int, y: int = 0) -> int:
+    from myjsonrpc1.funcs.add import add
     return await add(x, y)
 
-app.include_router(router)
+app.bind_entrypoint(router)
