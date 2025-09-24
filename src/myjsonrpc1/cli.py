@@ -54,7 +54,7 @@ def client(ctx, server, debug):
     __log.debug("command name=%a", ctx.command.name)
 
     ctx.ensure_object(dict)
-    ctx.obj["client"] = JsonRpcClient(server)
+    ctx.obj["client"] = JsonRpcClient(server, debug=debug)
 
     if ctx.invoked_subcommand:
         __log.debug("subcommand=%a", ctx.invoked_subcommand)
