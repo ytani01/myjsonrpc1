@@ -1,0 +1,1 @@
+This project is a simple JSON-RPC server/client package designed for LAN communication. It provides a command-line interface (CLI) for both starting the server and interacting with it as a client.

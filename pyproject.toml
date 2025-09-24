@@ -1,0 +1,33 @@
+[project]
+name = "myjsonrpc1"
+version = "0.1.0"
+description = "LAN向けシンプルJSON-RPCサーバー・クライアントパッケージ"
+readme = "README.md"
+authors = [
+    { name = "Your Name", email = "you@example.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "fastapi-jsonrpc",
+    "click",
+    "jsonrpcclient",
+    "requests>=2.32.5",
+]
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[dependency-groups]
+dev = [
+    "flake8>=7.3.0",
+    "isort>=6.0.1",
+    "mypy>=1.18.2",
+    "pyright>=1.1.405",
+    "ruff>=0.13.1",
+]
+
+[project.scripts]
+cli = "myjsonrpc1.cli:cli"
