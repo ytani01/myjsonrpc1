@@ -30,6 +30,10 @@ class JsonRpcClient:
             return parsed_response.result
         elif isinstance(parsed_response, Error):
             error_response = cast(Error, parsed_response)
-            raise JsonRpcError(error_response.message, code=error_response.code, data=error_response.data)
+            raise JsonRpcError(
+                error_response.message,
+                code=error_response.code,
+                data=error_response.data,
+            )
         else:
             raise JsonRpcError("Unknown JSON-RPC response error")

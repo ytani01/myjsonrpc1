@@ -66,33 +66,36 @@ def get_method_details():
 # 動的にCLIコマンドを生成
 method_details = get_method_details()
 
+def create_dynamic_command(name, func, params, help_text):
+    @click.pass_context
+    def dynamic_command(ctx, **kwargs):
+        client_instance = ctx.obj["client"]
+        result = client_instance.call(name, **kwargs)
+        print(result, flush=True)
+
+    _params = []
+    # Positional arguments first
+    for param in params:
+        if "default" not in param:
+            _params.append(click.Argument(
+                [param["name"]],
+                type=eval(param["type"]) if "type" in param else str,
+            ))
+    # Then options
+    for param in params:
+        if "default" in param:
+            _params.append(click.Option(
+                [f"--{param['name']}"],
+                default=param["default"],
+                type=eval(param["type"]) if "type" in param else str,
+                help=f"{param['name']} ({param.get('type', 'str')}, default: {param['default']})"
+            ))
+    
+    return click.Command(name, callback=dynamic_command, params=_params, help=help_text)
+
 for method_name, details in method_details.items():
-
-    def create_command(name, func, params, help_text):
-        @client.command(name=name, help=help_text)
-        @click.pass_context
-        def dynamic_command(ctx, **kwargs):
-            client_instance = ctx.obj["client"]
-            result = client_instance.call(name, **kwargs)
-            print(result)
-
-        # 引数を動的に追加
-        for param in reversed(params):  # click.argumentは逆順に定義
-            if "default" in param:
-                dynamic_command = click.option(
-                    f"--{param['name']}",
-                    default=param["default"],
-                    type=eval(param["type"]) if "type" in param else str,
-                    help=f"{param['name']} ({param.get('type', 'str')}, default: {param['default']})",
-                )(dynamic_command)
-            else:
-                dynamic_command = click.argument(
-                    param["name"],
-                    type=eval(param["type"]) if "type" in param else str,
-                )(dynamic_command)
-        return dynamic_command
-
-    create_command(method_name, details["func"], details["params"], details["help"])
+    # Register the command with the client group
+    client.add_command(create_dynamic_command(method_name, details["func"], details["params"], details["help"]))
 
 
 # インタラクティブモード
@@ -100,21 +103,21 @@ for method_name, details in method_details.items():
 @click.pass_context
 def interactive(ctx):
     client_instance = ctx.obj["client"]
-    print("インタラクティブモード開始。終了するには 'exit' と入力")
+    print("インタラクティブモード開始。終了するには 'exit' と入力", flush=True)
     while True:
         try:
             line = input("> ").strip()
             if line.lower() in ("exit", "quit"):
                 break
             if ":" not in line:
-                print("形式: method:arg1=val1,arg2=val2,...")
+                print("形式: method:arg1=val1,arg2=val2,...", flush=True)
                 continue
 
             method_name, arg_str = line.split(":", 1)
             method_name = method_name.strip()
 
             if method_name not in method_details:
-                print(f"未登録メソッド: {method_name}")
+                print(f"未登録メソッド: {method_name}", flush=True)
                 continue
 
             args_dict = {}
@@ -126,16 +129,16 @@ def interactive(ctx):
                     else:
                         print(
                             "引数の形式が不正です。arg=val の形式を使用してください。"
-                        )
+                        , flush=True)
                         break
                 else:  # Only if loop completed without break
                     result = client_instance.call(method_name, **args_dict)
-                    print("=>", result)
+                    print("=>", result, flush=True)
                     continue
             else:
                 result = client_instance.call(method_name)
-                print("=>", result)
+                print("=>", result, flush=True)
                 continue
 
         except Exception as e:
-            print("Error:", e)
+            print("Error:", e, flush=True)

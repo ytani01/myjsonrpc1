@@ -9,19 +9,22 @@ import sys
 from pyclickutils import click_common_opts, get_logger
 
 
+VERSION_STR="2025.09.24a"
+
 @click.command()
-@click.argument('src_file', type=click.Path())
+@click.argument("src_file", type=click.Path())
 @click.option(
-    '--stat', '-s', type=str,
-    default='done', show_default=True,
-    help='status'
+    "--stat", "-s", type=str, default="done", show_default=True, help="status"
 )
 @click.option(
-    '--dstdir', '-d', type=str,
-    default='archives', show_default=True,
-    help='destination directory'
+    "--dstdir",
+    "-d",
+    type=str,
+    default="archives",
+    show_default=True,
+    help="destination directory",
 )
-@click_common_opts(click, "0.1.0", use_d=False)
+@click_common_opts(click, VERSION_STR, use_d=False)
 def main(ctx, src_file, stat, dstdir, debug):
     """
     指定されたファイルをアーカイブディレクトリに移動し、リネーム。
@@ -46,10 +49,7 @@ def main(ctx, src_file, stat, dstdir, debug):
     # ファイル名と拡張子を分割
     base_name = os.path.basename(src_file)
     file_root, file_ext = os.path.splitext(base_name)
-    log.debug(
-        "base_name:%a, file_root:%a, file_ext:%a",
-        base_name, file_root, file_ext
-    )
+    log.debug("base_name:%a, file_root:%a, file_ext:%a", base_name, file_root, file_ext)
 
     # タイムスタンプを付加
     current_time = datetime.datetime.now()
@@ -67,6 +67,7 @@ def main(ctx, src_file, stat, dstdir, debug):
     except OSError as e:
         log.error("%s: %s", type(e).__name__, e)
         sys.exit(3)
+
 
 if __name__ == "__main__":
     main()
