@@ -1,7 +1,14 @@
-import requests  # type: ignore
+import requests
 from jsonrpcclient import parse, request
 from jsonrpcclient.responses import Ok, Error
-from typing import Union, Any, Iterable, cast
+from typing import Union, Any, Iterable, cast, Optional
+
+
+class JsonRpcError(Exception):
+    def __init__(self, message: str, code: Optional[int] = None, data: Any = None):
+        super().__init__(message)
+        self.code = code
+        self.data = data
 
 
 class JsonRpcClient:
@@ -23,9 +30,6 @@ class JsonRpcClient:
             return parsed_response.result
         elif isinstance(parsed_response, Error):
             error_response = cast(Error, parsed_response)
-            error_obj = error_response.error  # type: ignore
-            raise Exception(
-                f"JSON-RPC Error: {error_obj.message} (Code: {error_obj.code})"
-            )
+            raise JsonRpcError(error_response.message, code=error_response.code, data=error_response.data)
         else:
-            raise Exception("Unknown JSON-RPC response error")
+            raise JsonRpcError("Unknown JSON-RPC response error")
