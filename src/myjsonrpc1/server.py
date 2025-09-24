@@ -1,12 +1,10 @@
-from fastapi_jsonrpc import Entrypoint, EntrypointRoute, API # APIRouterをインポート
+import importlib
+from pathlib import Path
 
-# メソッドをインポート
+from fastapi_jsonrpc import Entrypoint, API  # APIRouterをインポート
 
 app = API(title="LAN JSON-RPC Server")
-router = Entrypoint("/api") # APIRouterを作成
-import importlib
-import os
-from pathlib import Path
+router = Entrypoint("/api")  # APIRouterを作成
 
 # メソッドを動的にインポートして登録
 funcs_dir = Path(__file__).parent / "funcs"

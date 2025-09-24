@@ -1,17 +1,18 @@
 import click
 import uvicorn
 import inspect
-from myjsonrpc1.server import app
-from myjsonrpc1.client import JsonRpcClient
-
 import importlib
-import os
 from pathlib import Path
+
+from myjsonrpc1.client import JsonRpcClient
+from myjsonrpc1.server import app
+
 
 @click.group()
 def cli():
     """JSON-RPC サーバー・クライアント共通 CLI"""
     pass
+
 
 @cli.command()
 @click.option("--host", default="0.0.0.0")
@@ -19,6 +20,7 @@ def cli():
 def server(host, port):
     """非同期JSON-RPCサーバーを起動"""
     uvicorn.run(app, host=host, port=port)
+
 
 @cli.group()
 @click.option("--server", default="http://127.0.0.1:8000/api")
@@ -28,4 +30,112 @@ def client(ctx, server):
     ctx.ensure_object(dict)
     ctx.obj["client"] = JsonRpcClient(server)
 
-# 動的CLIサブコマンド生成とインタラクティブモードの改善をここに実装
+
+# メソッド情報を取得するヘルパー関数
+def get_method_details():
+    methods = {}
+    funcs_dir = Path(__file__).parent / "funcs"
+    for f in funcs_dir.glob("*.py"):
+        if f.name == "__init__.py":
+            continue
+        module_name = f.stem
+        module = importlib.import_module(f"myjsonrpc1.funcs.{module_name}")
+        for name in dir(module):
+            obj = getattr(module, name)
+            if callable(obj) and not name.startswith("__"):
+                sig = inspect.signature(obj)
+                params = []
+                for param_name, param in sig.parameters.items():
+                    if param_name == "self":  # Skip 'self' for methods
+                        continue
+                    param_info = {"name": param_name}
+                    if param.kind == inspect.Parameter.POSITIONAL_OR_KEYWORD:
+                        if param.default is not inspect.Parameter.empty:
+                            param_info["default"] = param.default
+                        if param.annotation is not inspect.Parameter.empty:
+                            param_info["type"] = param.annotation.__name__
+                    params.append(param_info)
+                methods[name] = {
+                    "func": obj,
+                    "params": params,
+                    "help": inspect.getdoc(obj) or f"{name} メソッド",
+                }
+    return methods
+
+
+# 動的にCLIコマンドを生成
+method_details = get_method_details()
+
+for method_name, details in method_details.items():
+
+    def create_command(name, func, params, help_text):
+        @client.command(name=name, help=help_text)
+        @click.pass_context
+        def dynamic_command(ctx, **kwargs):
+            client_instance = ctx.obj["client"]
+            result = client_instance.call(name, **kwargs)
+            print(result)
+
+        # 引数を動的に追加
+        for param in reversed(params):  # click.argumentは逆順に定義
+            if "default" in param:
+                dynamic_command = click.option(
+                    f"--{param['name']}",
+                    default=param["default"],
+                    type=eval(param["type"]) if "type" in param else str,
+                    help=f"{param['name']} ({param.get('type', 'str')}, default: {param['default']})",
+                )(dynamic_command)
+            else:
+                dynamic_command = click.argument(
+                    param["name"],
+                    type=eval(param["type"]) if "type" in param else str,
+                )(dynamic_command)
+        return dynamic_command
+
+    create_command(method_name, details["func"], details["params"], details["help"])
+
+
+# インタラクティブモード
+@client.command(name="interactive", help="インタラクティブモードでJSON-RPC呼び出し")
+@click.pass_context
+def interactive(ctx):
+    client_instance = ctx.obj["client"]
+    print("インタラクティブモード開始。終了するには 'exit' と入力")
+    while True:
+        try:
+            line = input("> ").strip()
+            if line.lower() in ("exit", "quit"):
+                break
+            if ":" not in line:
+                print("形式: method:arg1=val1,arg2=val2,...")
+                continue
+
+            method_name, arg_str = line.split(":", 1)
+            method_name = method_name.strip()
+
+            if method_name not in method_details:
+                print(f"未登録メソッド: {method_name}")
+                continue
+
+            args_dict = {}
+            if arg_str:
+                for arg_pair in arg_str.split(","):
+                    if "=" in arg_pair:
+                        key, value = arg_pair.split("=", 1)
+                        args_dict[key.strip()] = value.strip()
+                    else:
+                        print(
+                            "引数の形式が不正です。arg=val の形式を使用してください。"
+                        )
+                        break
+                else:  # Only if loop completed without break
+                    result = client_instance.call(method_name, **args_dict)
+                    print("=>", result)
+                    continue
+            else:
+                result = client_instance.call(method_name)
+                print("=>", result)
+                continue
+
+        except Exception as e:
+            print("Error:", e)
