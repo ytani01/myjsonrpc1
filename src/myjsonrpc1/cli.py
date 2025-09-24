@@ -4,41 +4,66 @@ import inspect
 import importlib
 from pathlib import Path
 
+from . import __version__
 from myjsonrpc1.client import JsonRpcClient
-from myjsonrpc1.server import app
+# from myjsonrpc1.server import app
+
+from pyclickutils import click_common_opts, get_logger
 
 
-@click.group()
-def cli():
+@click.group(invoke_without_command=True)
+@click_common_opts(click, __version__)
+def cli(ctx, debug):
     """JSON-RPC サーバー・クライアント共通 CLI"""
-    pass
+
+    __log = get_logger(__name__, debug)
+    __log.debug("command name=%a", ctx.command.name)
+
+    if ctx.invoked_subcommand:
+        __log.debug("subcommand=%a", ctx.invoked_subcommand)
+    else:
+        click.echo(ctx.get_help())
 
 
 @cli.command()
 @click.option("--host", default="0.0.0.0", show_default=True)
 @click.option("--port", default=8000, show_default=True)
 @click.option("--reload/--no-reload", default=True, show_default=True)
-def server(host, port, reload):
+@click_common_opts(click, __version__)
+def server(ctx, host, port, reload, debug):
     """非同期JSON-RPCサーバーを起動"""
+
+    __log = get_logger(__name__, debug)
+    __log.debug("command name=%a", ctx.command.name)\
+
     hostname = host
     if hostname == "0.0.0.0":
         hostname = "localhost"
-    print(f"API docs .. http://{hostname}:{port}/docs/")
+    __log.debug("API docs-> http://%s:%s/docs/", hostname, port)
 
     uvicorn.run("myjsonrpc1.server:app", host=host, port=port, reload=reload)
 
 
-@cli.group()
+@cli.group(invoke_without_command=True)
 @click.option("--server", default="http://127.0.0.1:8000/api")
-@click.pass_context
-def client(ctx, server):
+@click_common_opts(click, __version__)
+def client(ctx, server, debug):
     """JSON-RPCクライアント"""
+
+    __log = get_logger(__name__, debug)
+    __log.debug("command name=%a", ctx.command.name)
+
     ctx.ensure_object(dict)
     ctx.obj["client"] = JsonRpcClient(server)
 
+    if ctx.invoked_subcommand:
+        __log.debug("subcommand=%a", ctx.invoked_subcommand)
+    else:
+        click.echo(ctx.get_help())    
 
-# メソッド情報を取得するヘルパー関数
+
 def get_method_details():
+    """メソッド情報を取得するヘルパー関数"""
     methods = {}
     funcs_dir = Path(__file__).parent / "funcs"
 
@@ -78,6 +103,8 @@ def get_method_details():
 method_details = get_method_details()
 
 def create_dynamic_command(name, func, params, help_text):
+    """Create CLI commands dynamically."""
+    
     @click.pass_context
     def dynamic_command(ctx, **kwargs):
         client_instance = ctx.obj["client"]
@@ -111,7 +138,8 @@ def create_dynamic_command(name, func, params, help_text):
     )
 
 for method_name, details in method_details.items():
-    # Register the command with the client group
+    """Register the command with the client group."""
+
     client.add_command(
         create_dynamic_command(
             method_name, details["func"], details["params"], details["help"]
@@ -119,30 +147,39 @@ for method_name, details in method_details.items():
     )
 
 
-# インタラクティブモード
-@client.command(
-    name="interactive", help="インタラクティブモードでJSON-RPC呼び出し"
-)
-@click.pass_context
-def interactive(ctx):
+@client.command()
+@click_common_opts(click, __version__)
+def interactive(ctx, debug):
+    """Interactive mode."""
+
+    __log = get_logger(__name__, debug)
+    __log.debug("command name=%a", ctx.command.name)
+    
     client_instance = ctx.obj["client"]
-    print(
-        "インタラクティブモード開始。終了するには 'exit' と入力", flush=True
-    )
+    click.echo(click.style(
+        "Interactive mode. 'exit' or 'quit' or Ctrl-D(EOF) for quit.",
+        fg="yellow"
+    ))
     while True:
         try:
             line = input("> ").strip()
             if line.lower() in ("exit", "quit"):
                 break
             if ":" not in line:
-                print("形式: method:arg1=val1,arg2=val2,...", flush=True)
+                click.echo(click.style(
+                    "format: method:arg1=val1,arg2=val2,...",
+                    fg="red"
+                ))
                 continue
 
             method_name, arg_str = line.split(":", 1)
             method_name = method_name.strip()
 
             if method_name not in method_details:
-                print(f"未登録メソッド: {method_name}", flush=True)
+                click.echo(click.style(
+                    f"Unkown method: {method_name}",
+                    fg="red"
+                ))
                 continue
 
             args_dict = {}
@@ -152,20 +189,24 @@ def interactive(ctx):
                         key, value = arg_pair.split("=", 1)
                         args_dict[key.strip()] = value.strip()
                     else:
-                        print(
+                        click.echo(click.style(
                             "引数の形式が不正です。"
-                            "arg=val の形式を使用してください。"
-                            , flush=True
-                        )
+                            "arg=val の形式を使用してください。",
+                            fg="red"
+                        ))
                         break
                 else:  # Only if loop completed without break
                     result = client_instance.call(method_name, **args_dict)
-                    print("=>", result, flush=True)
+                    click.echo(click.style(f"=> {result}", fg="green"))
                     continue
             else:
                 result = client_instance.call(method_name)
-                print("=>", result, flush=True)
+                click.echo(click.style(f"=> {result}", fg="green"))
                 continue
 
-        except Exception as e:
-            print("Error:", e, flush=True)
+        except EOFError:
+            click.echo(click.style("EOF"))
+            break
+
+        except Exception as _e:
+            __log.error("%s: %s", type(_e).__name__, _e)

@@ -1,3 +1,7 @@
 async def add(x: int, y: int) -> int:
-    """2つの数値を加算して返します。yは省略可能でデフォルト0"""
+    """Add 2 int numbers."""
+    return x + y
+
+async def addf(x: float, y: float) -> float:
+    """Add 2 float numbers."""
     return x + y
