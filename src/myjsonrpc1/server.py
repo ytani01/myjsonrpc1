@@ -8,6 +8,8 @@ router = Entrypoint("/api")  # APIRouterを作成
 
 # メソッドを動的にインポートして登録
 funcs_dir = Path(__file__).parent / "funcs"
+print(f"funcs_dir = {funcs_dir}")
+
 for f in funcs_dir.glob("*.py"):
     if f.name == "__init__.py":
         continue

@@ -20,6 +20,11 @@ def cli():
 @click.option("--reload/--no-reload", default=True, show_default=True)
 def server(host, port, reload):
     """非同期JSON-RPCサーバーを起動"""
+    hostname = host
+    if hostname == "0.0.0.0":
+        hostname = "localhost"
+    print(f"API docs .. http://{hostname}:{port}/docs/")
+
     uvicorn.run("myjsonrpc1.server:app", host=host, port=port, reload=reload)
 
 
