@@ -1,15 +1,15 @@
-The project is built with Python and utilizes the following key libraries:
+The project uses Python 3.11+.
+Core libraries include:
+- FastAPI: For building the web server.
+- Uvicorn: ASGI server for FastAPI.
+- fastapi-jsonrpc: For JSON-RPC implementation with FastAPI.
+- Click: For creating command-line interfaces.
+- jsonrpcclient: For JSON-RPC client functionality.
+- requests: For making HTTP requests.
 
-**Core:**
-*   FastAPI: For building the web API.
-*   Uvicorn: ASGI server for running FastAPI.
-*   fastapi-jsonrpc: Integrates JSON-RPC functionality with FastAPI.
-*   Click: For creating the command-line interface.
-*   jsonrpcclient: For the JSON-RPC client implementation.
-
-**Development Dependencies (from pyproject.toml):**
-*   flake8: Linter.
-*   isort: Import sorter.
-*   mypy: Static type checker.
-*   pyright: Static type checker.
-*   ruff: Linter and formatter.
+Development tools include:
+- flake8: Linter.
+- isort: Import sorter.
+- mypy: Static type checker.
+- pyright: Static type checker.
+- ruff: Linter and formatter.

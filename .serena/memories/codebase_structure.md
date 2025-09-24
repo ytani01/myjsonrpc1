@@ -1,25 +1,17 @@
-The codebase has the following rough structure:
+The codebase has the following structure:
 
-*   `.git/`: Git repository information.
-*   `.mypy_cache/`: Mypy cache files.
-*   `.ruff_cache/`: Ruff cache files.
-*   `.serena/`: Serena-specific configuration and memories.
-*   `.venv/`: Python virtual environment.
-*   `docs/`: Documentation files (e.g., `myjsonrpc_markdown_doc.md`).
-*   `samples/`: (Currently empty) Likely for sample usage or examples.
-*   `src/`:
-    *   `myjsonrpc1/`: Main Python package.
-        *   `__init__.py`: Package initialization.
-        *   `cli.py`: Command-line interface definitions.
-        *   `client.py`: JSON-RPC client implementation.
-        *   `py.typed`: Indicates the package supports type checking.
-        *   `server.py`: JSON-RPC server setup with FastAPI.
-        *   `funcs/`: Directory for JSON-RPC function implementations.
-            *   `__init__.py`: Package initialization for funcs.
-            *   `add.py`: Implements the `add` JSON-RPC method.
-            *   `ping.py`: Implements the `ping` JSON-RPC method.
-*   `tests/`: (Currently empty) For unit and integration tests.
-*   `.gitignore`: Specifies intentionally untracked files to ignore.
-*   `.python-version`: Specifies the Python version.
-*   `pyproject.toml`: Project configuration, dependencies, and build system settings.
-*   `README.md`: Project README (currently empty).
+- `src/myjsonrpc1/`: Contains the main source code.
+    - `__init__.py`: Package initialization.
+    - `cli.py`: Defines the command-line interface.
+    - `client.py`: Implements the JSON-RPC client.
+    - `server.py`: Implements the JSON-RPC server.
+    - `py.typed`: Indicates the package supports type hints.
+    - `funcs/`: Directory for JSON-RPC functions.
+        - `add.py`: Example function for addition.
+        - `ping.py`: Example function for ping.
+- `docs/`: Contains project documentation.
+- `samples/`: Currently empty, likely for example usage.
+- `tests/`: Currently empty, for unit and integration tests.
+- `pyproject.toml`: Project metadata, dependencies, and build configuration.
+- `uv.lock`: Dependency lock file managed by `uv`.
+- `.python-version`: Specifies the Python version to be used (e.g., by `pyenv`).

@@ -1,8 +1,1 @@
-The project uses:
-*   Type hints for function signatures.
-*   Docstrings for functions and CLI commands.
-*   Click for CLI structure.
-*   FastAPI for API definition.
-*   Asynchronous programming (`async`/`await`).
-
-Linting and formatting are handled by `ruff`, `flake8`, `isort`, `mypy`, and `pyright` (as per `pyproject.toml`).
+The project adheres to PEP 8 guidelines. Code is linted with `ruff` and imports are sorted with `isort`. Type hints are used and checked with `mypy` and `pyright`.
